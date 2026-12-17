@@ -286,7 +286,7 @@ const TIME_SLOTS = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00
 const CLOSED_DATES = [];
 const CLOSED_WEEKDAYS = [];
 
-// 進修日、教學日：和公休一樣整天不開放預約，月曆上分別顯示「修」「教」
+// 進修日、教學日：和公休一樣整天不開放預約，月曆上分別顯示「進修」「教學」
 const STUDY_DATES = [];
 const TEACH_DATES = [];
 

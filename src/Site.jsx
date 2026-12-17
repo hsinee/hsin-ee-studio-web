@@ -438,8 +438,8 @@ function Schedule() {
           <Calendar initial={picked || today} minDate={today} maxDate={lastDate} dayState={dayState} onPick={setPicked} />
           <div className="cal-legend">
             <span><i style={{ background: 'var(--rose-soft)' }} />休 公休／滿 已滿</span>
-            <span><i style={{ background: 'var(--study-soft)' }} />修 進修日</span>
-            <span><i style={{ background: 'var(--teach-soft)' }} />教 教學日</span>
+            <span><i style={{ background: 'var(--study-soft)' }} />進修日</span>
+            <span><i style={{ background: 'var(--teach-soft)' }} />教學日</span>
             <span><small className="dot">●</small> 部分時段已滿</span>
           </div>
         </div>

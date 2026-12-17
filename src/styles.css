@@ -403,3 +403,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .pill.pill-teach.active { background: var(--teach); border-color: var(--teach); }
 .slot-chip.chip-study { background: var(--study-soft); }
 .slot-chip.chip-teach { background: var(--teach-soft); }
+
+/* 「進修」「教學」兩個字，縮小字距避免擠出格子 */
+.cal-day.kind-study small, .cal-day.kind-teach small { letter-spacing: -.02em; white-space: nowrap; }
