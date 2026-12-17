@@ -40,8 +40,8 @@ export function fullSlotsOf(str, { closedSlots = {} }) {
 // 整天不開放預約的日子種類：公休／進修／教學（月曆上顯示的字）
 export const DAY_TYPES = {
   off: { label: '公休', short: '休' },
-  study: { label: '進修日', short: '修' },
-  teach: { label: '教學日', short: '教' },
+  study: { label: '進修日', short: '進修' },
+  teach: { label: '教學日', short: '教學' },
 };
 
 // 某天是哪一種：'off' 公休（含每週固定公休）、'study' 進修、'teach' 教學、'full' 時段全滿、null 可預約
