@@ -13,6 +13,10 @@
   --green: #5a7a54;
   --green-soft: #e5eee3;
   --line-green: #06c755;
+  --study-soft: #e6e9f3;
+  --study: #6f79a6;
+  --teach-soft: #e3eee0;
+  --teach: #5a7a54;
 }
 
 * { box-sizing: border-box; }
@@ -388,3 +392,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .foot-links { display: flex; gap: 16px; margin-top: 6px; }
 .foot-links a { color: var(--brown); }
 .products-note { text-align: center; color: var(--rose-deep); font-size: 14px; letter-spacing: .06em; margin: -10px 0 20px; }
+
+/* 進修日、教學日 */
+.cal-day.closed.kind-study { background: var(--study-soft); }
+.cal-day.closed.kind-study small { color: var(--study); }
+.cal-day.closed.kind-teach { background: var(--teach-soft); }
+.cal-day.closed.kind-teach small { color: var(--teach); }
+.cal-day.closed.kind-study:disabled, .cal-day.closed.kind-teach:disabled { background: transparent; }
+.pill.pill-study.active { background: var(--study); border-color: var(--study); }
+.pill.pill-teach.active { background: var(--teach); border-color: var(--teach); }
+.slot-chip.chip-study { background: var(--study-soft); }
+.slot-chip.chip-teach { background: var(--teach-soft); }

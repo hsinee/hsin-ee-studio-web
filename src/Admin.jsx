@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { loadSettings, saveSettings, shortListLabel } from './settings.js';
-import { WEEKDAYS, fmtDate, todayStr, weekdayOf, isClosedDay } from './dates.js';
+import { WEEKDAYS, fmtDate, todayStr, weekdayOf, dayTypeOf, dayTypeShort, DAY_TYPES } from './dates.js';
 import { DEFAULT_SETTINGS } from './config.js';
 import Calendar from './Calendar.jsx';
 
@@ -68,6 +68,8 @@ function normalize(s) {
     },
     timeSlots: [...s.timeSlots].sort(),
     closedDates: [...new Set(s.closedDates)].filter((d) => d >= todayStr()).sort(),
+    studyDates: [...new Set(s.studyDates || [])].filter((d) => d >= todayStr()).sort(),
+    teachDates: [...new Set(s.teachDates || [])].filter((d) => d >= todayStr()).sort(),
     closedWeekdays: [...s.closedWeekdays].sort(),
     closedSlots: Object.fromEntries(
       Object.entries(s.closedSlots || {})
@@ -593,11 +595,17 @@ function BundlesSection({ draft, update }) {
 
 function SlotsSection({ draft, update }) {
   const [newSlot, setNewSlot] = useState('');
-  const [mode, setMode] = useState('day'); // day：整天公休／slots：關閉部分時段
+  const [mode, setMode] = useState('off'); // off 公休／study 進修日／teach 教學日：點日期切換；slots：關閉部分時段
   const [picked, setPicked] = useState('');
   const slots = [...draft.timeSlots].sort();
   const today = todayStr();
-  const upcoming = draft.closedDates.filter((d) => d >= today).sort();
+  const upcoming = [
+    ...draft.closedDates.map((d) => [d, 'off']),
+    ...(draft.studyDates || []).map((d) => [d, 'study']),
+    ...(draft.teachDates || []).map((d) => [d, 'teach']),
+  ]
+    .filter(([d]) => d >= today)
+    .sort(([a], [b]) => (a < b ? -1 : 1));
   const closedSlots = draft.closedSlots || {};
   const partialDays = Object.keys(closedSlots).filter((d) => d >= today && closedSlots[d].length).sort();
 
@@ -623,39 +631,48 @@ function SlotsSection({ draft, update }) {
       ...d,
       closedWeekdays: d.closedWeekdays.includes(w) ? d.closedWeekdays.filter((x) => x !== w) : [...d.closedWeekdays, w],
     }));
-  const toggleDate = (date) =>
-    update((d) => ({
-      ...d,
-      closedDates: d.closedDates.includes(date) ? d.closedDates.filter((x) => x !== date) : [...d.closedDates, date],
-    }));
+  // 一天只會是公休、進修、教學其中一種：點同一種再點一次就取消，點別種就改成別種
+  const LIST_OF = { off: 'closedDates', study: 'studyDates', teach: 'teachDates' };
+  const setDayType = (date, type) =>
+    update((d) => {
+      const was = Object.keys(LIST_OF).find((t) => (d[LIST_OF[t]] || []).includes(date));
+      const next = { ...d };
+      for (const key of Object.values(LIST_OF)) next[key] = (d[key] || []).filter((x) => x !== date);
+      if (type && was !== type) next[LIST_OF[type]] = [...next[LIST_OF[type]], date];
+      return next;
+    });
 
   const dayState = (d) => {
     const weekly = draft.closedWeekdays.includes(weekdayOf(d));
-    const dayOff = weekly || draft.closedDates.includes(d);
-    const allFull = !dayOff && isClosedDay(d, draft);
-    const partial = (closedSlots[d] || []).length > 0;
-    // 每週公休的日子在這裡不能點，要到下方取消；關閉時段模式下公休日也不能點
+    const type = dayTypeOf(d, draft);
+    const wholeDay = type && type !== 'full';
+    // 每週公休的日子在這裡不能點，要到下方取消；關閉時段模式下公休／進修／教學日也不能點
     return {
-      closed: dayOff || allFull,
-      closedLabel: allFull ? '滿' : '休',
-      partial,
+      closed: type !== null,
+      closedLabel: dayTypeShort(type),
+      kind: type,
+      partial: (closedSlots[d] || []).length > 0,
       selected: mode === 'slots' && d === picked,
-      disabled: d < today || weekly || (mode === 'slots' && dayOff),
+      disabled: d < today || weekly || (mode === 'slots' && wholeDay),
     };
   };
 
   return (
     <section>
       <div className="card">
-        <SectionHead title="公休日與已滿時段" desc="先選擇要做什麼，再點月曆上的日期；客人在「可預約時段」分頁會看到" />
+        <SectionHead title="公休、進修、教學與已滿時段" desc="先選擇要做什麼，再點月曆上的日期；客人在「當月時段」分頁會看到" />
         <div className="price-mode mode-switch">
-          <button className={'pill' + (mode === 'day' ? ' active' : '')} onClick={() => setMode('day')}>整天公休</button>
+          <button className={'pill' + (mode === 'off' ? ' active' : '')} onClick={() => setMode('off')}>整天公休</button>
+          <button className={'pill pill-study' + (mode === 'study' ? ' active' : '')} onClick={() => setMode('study')}>進修日</button>
+          <button className={'pill pill-teach' + (mode === 'teach' ? ' active' : '')} onClick={() => setMode('teach')}>教學日</button>
           <button className={'pill' + (mode === 'slots' ? ' active' : '')} onClick={() => setMode('slots')}>關閉部分時段（已滿）</button>
         </div>
         <p className="muted small mode-hint">
-          {mode === 'day' ? '點日期設為公休，再點一次取消' : '點日期，再點下方已經滿的時段'}
+          {mode === 'slots'
+            ? '點日期，再點下方已經滿的時段'
+            : `點日期設為${DAY_TYPES[mode].label}（月曆顯示「${DAY_TYPES[mode].short}」），再點一次取消`}
         </p>
-        <Calendar minDate={today} dayState={dayState} onPick={mode === 'day' ? toggleDate : setPicked} />
+        <Calendar minDate={today} dayState={dayState} onPick={mode === 'slots' ? setPicked : (d) => setDayType(d, mode)} />
 
         {mode === 'slots' && picked && (
           <div className="slot-close">
@@ -683,10 +700,10 @@ function SlotsSection({ draft, update }) {
 
         {upcoming.length > 0 && (
           <div className="closed-list">
-            {upcoming.map((d) => (
-              <span key={d} className="slot-chip">
-                {fmtDate(d)}
-                <button aria-label={`取消 ${d} 公休`} onClick={() => toggleDate(d)}>✕</button>
+            {upcoming.map(([d, type]) => (
+              <span key={d} className={'slot-chip chip-' + type}>
+                {fmtDate(d)} {DAY_TYPES[type].label}
+                <button aria-label={`取消 ${d} ${DAY_TYPES[type].label}`} onClick={() => setDayType(d, null)}>✕</button>
               </span>
             ))}
           </div>
