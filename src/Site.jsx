@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useSettings, shortListLabel } from './settings.js';
 import { DEFAULT_SETTINGS } from './config.js';
-import { fmtDate, todayStr, addDays, isClosedDay, fullSlotsOf, lastOpenDate } from './dates.js';
+import { fmtDate, todayStr, addDays, dayTypeOf, dayTypeShort, fullSlotsOf, lastOpenDate } from './dates.js';
 import Calendar from './Calendar.jsx';
 
 /* ============================================================
@@ -398,10 +398,9 @@ function Schedule() {
   const lastDate = lastOpenDate(openNextMonthDay);
 
   const dayInfo = (d) => {
-    const closed = isClosedDay(d, settings);
+    const type = dayTypeOf(d, settings);
     const full = fullSlotsOf(d, settings);
-    const dayOff = isClosedDay(d, { ...settings, closedSlots: {} });
-    return { closed, dayOff, full, partial: full.length > 0 };
+    return { closed: type !== null, type, full, partial: full.length > 0 };
   };
   const firstOpen = () => {
     for (let d = today; d <= lastDate; d = addDays(d, 1)) {
@@ -415,7 +414,8 @@ function Schedule() {
     const info = dayInfo(d);
     return {
       closed: info.closed,
-      closedLabel: info.dayOff ? '休' : '滿',
+      closedLabel: dayTypeShort(info.type),
+      kind: info.type,
       partial: info.partial,
       selected: d === picked,
       disabled: info.closed || d < today || d > lastDate,
@@ -437,7 +437,9 @@ function Schedule() {
         <div>
           <Calendar initial={picked || today} minDate={today} maxDate={lastDate} dayState={dayState} onPick={setPicked} />
           <div className="cal-legend">
-            <span><i style={{ background: 'var(--rose-soft)' }} />公休／已滿</span>
+            <span><i style={{ background: 'var(--rose-soft)' }} />休 公休／滿 已滿</span>
+            <span><i style={{ background: 'var(--study-soft)' }} />修 進修日</span>
+            <span><i style={{ background: 'var(--teach-soft)' }} />教 教學日</span>
             <span><small className="dot">●</small> 部分時段已滿</span>
           </div>
         </div>

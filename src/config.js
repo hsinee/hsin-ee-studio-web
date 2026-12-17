@@ -286,6 +286,10 @@ const TIME_SLOTS = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00
 const CLOSED_DATES = [];
 const CLOSED_WEEKDAYS = [];
 
+// 進修日、教學日：和公休一樣整天不開放預約，月曆上分別顯示「修」「教」
+const STUDY_DATES = [];
+const TEACH_DATES = [];
+
 // 某天部分時段已滿：{ '2026-11-03': ['13:00', '14:30'] }
 const CLOSED_SLOTS = {};
 
@@ -302,6 +306,8 @@ export const DEFAULT_SETTINGS = {
   timeSlots: TIME_SLOTS,
   closedDates: CLOSED_DATES,
   closedWeekdays: CLOSED_WEEKDAYS,
+  studyDates: STUDY_DATES,
+  teachDates: TEACH_DATES,
   closedSlots: CLOSED_SLOTS,
   openNextMonthDay: OPEN_NEXT_MONTH_DAY,
 };
