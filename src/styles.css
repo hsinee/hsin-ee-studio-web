@@ -406,3 +406,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* 「進修」「教學」兩個字，縮小字距避免擠出格子 */
 .cal-day.kind-study small, .cal-day.kind-teach small { letter-spacing: -.02em; white-space: nowrap; }
+
+/* 後台：輸出空檔時段 */
+.export-text { width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 14px; line-height: 1.8; resize: vertical; color: var(--brown); }
+.export-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }

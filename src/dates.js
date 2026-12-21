@@ -70,3 +70,20 @@ export function lastOpenDate(openDay) {
   const months = !openDay || now.getDate() >= openDay ? 2 : 1;
   return toDateStr(new Date(now.getFullYear(), now.getMonth() + months, 0));
 }
+
+// 列出 from～to 之間還有空檔的日子，一天一行：「12/27（日）15:00、16:00」
+// 公休／進修／教學日與已滿時段會跳過；今天只列還沒過的時段
+export function freeSlotsText(settings, from, to) {
+  const now = new Date();
+  const today = toDateStr(now);
+  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const slots = [...(settings.timeSlots || [])].sort();
+  const lines = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    if (d < today || dayTypeOf(d, settings) !== null) continue;
+    const full = fullSlotsOf(d, settings);
+    const free = slots.filter((t) => !full.includes(t) && (d !== today || t > nowTime));
+    if (free.length) lines.push(`${fmtDate(d)}${free.join('、')}`);
+  }
+  return lines.join('\n');
+}

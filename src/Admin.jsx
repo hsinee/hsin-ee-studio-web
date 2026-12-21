@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { loadSettings, saveSettings, shortListLabel } from './settings.js';
-import { WEEKDAYS, fmtDate, todayStr, weekdayOf, dayTypeOf, dayTypeShort, DAY_TYPES } from './dates.js';
+import { WEEKDAYS, fmtDate, todayStr, weekdayOf, dayTypeOf, dayTypeShort, DAY_TYPES, freeSlotsText, lastOpenDate, toDateStr } from './dates.js';
 import { DEFAULT_SETTINGS } from './config.js';
 import Calendar from './Calendar.jsx';
 
@@ -593,6 +593,73 @@ function BundlesSection({ draft, update }) {
    時段與公休
    ============================================================ */
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // LINE 內建瀏覽器等不支援 clipboard API 時，改用舊方法
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
+// 一鍵輸出剩下的空檔時段（依目前畫面上的設定，包含還沒儲存的修改）
+function ExportFreeSlots({ draft }) {
+  const [range, setRange] = useState('open');
+  const [copied, setCopied] = useState('');
+  const now = new Date();
+  const today = todayStr();
+  const endOfThisMonth = toDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  const ranges = {
+    open: { label: '目前開放的範圍', from: today, to: lastOpenDate(draft.openNextMonthDay) },
+    this: { label: '本月剩下', from: today, to: endOfThisMonth },
+    next: {
+      label: `${new Date(now.getFullYear(), now.getMonth() + 1, 1).getMonth() + 1} 月`,
+      from: toDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 1)),
+      to: toDateStr(new Date(now.getFullYear(), now.getMonth() + 2, 0)),
+    },
+  };
+  const r = ranges[range];
+  const text = freeSlotsText(draft, r.from, r.to);
+
+  const copy = async () => {
+    setCopied((await copyText(text)) ? 'ok' : 'fail');
+    setTimeout(() => setCopied(''), 2500);
+  };
+
+  return (
+    <div className="card">
+      <SectionHead title="一鍵輸出空檔時段" desc="自動跳過公休、進修、教學日與已滿時段，複製後可直接貼到 LINE 或 IG" />
+      <div className="price-mode">
+        {Object.entries(ranges).map(([id, v]) => (
+          <button key={id} className={'pill' + (range === id ? ' active' : '')} onClick={() => setRange(id)}>{v.label}</button>
+        ))}
+      </div>
+      <textarea className="export-text" readOnly rows={Math.min(Math.max(text.split('\n').length, 3), 12)} value={text || '這段期間沒有空檔時段'} />
+      <div className="export-actions">
+        <button className="btn-primary" disabled={!text} onClick={copy}>{copied === 'ok' ? '已複製 ✓' : '一鍵複製空檔時段'}</button>
+        <span className="field-hint">
+          {copied === 'fail' ? '這個瀏覽器無法自動複製，請長按上方文字手動複製' : `${fmtDate(r.from)}～${fmtDate(r.to)}，共 ${text ? text.split('\n').length : 0} 天有空檔`}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function SlotsSection({ draft, update }) {
   const [newSlot, setNewSlot] = useState('');
   const [mode, setMode] = useState('off'); // off 公休／study 進修日／teach 教學日：點日期切換；slots：關閉部分時段
@@ -659,6 +726,8 @@ function SlotsSection({ draft, update }) {
 
   return (
     <section>
+      <ExportFreeSlots draft={draft} />
+
       <div className="card">
         <SectionHead title="公休、進修、教學與已滿時段" desc="先選擇要做什麼，再點月曆上的日期；客人在「當月時段」分頁會看到" />
         <div className="price-mode mode-switch">
